@@ -37,3 +37,9 @@ externalPort = 80
 deploymentTarget = "autoscale"
 run = ["npm", "run", "start"]
 build = ["npm", "run", "build"]
+
+[userenv]
+
+[userenv.shared]
+NEXT_PUBLIC_USDTRAIN_CONTRACT_ADDRESS = "0x1765C355ab987Cc7Bf79b251F495b63F591B3a4b"
+NEXT_PUBLIC_USDT_CONTRACT_ADDRESS = "0xD54EfDe22C40f28905541C29Fc08a60EbBc658E7"
