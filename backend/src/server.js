@@ -57,35 +57,34 @@ app.use(errorHandler);
 // Start server
 const startServer = async () => {
   try {
-    // Test blockchain connection before starting server
-    console.log('\n🔗 Testing blockchain connection...\n');
-    const connectionResult = await testConnection();
-    
-    if (!connectionResult.success) {
-      console.error('\n❌ Failed to connect to blockchain. Please check your configuration.');
-      process.exit(1);
+    let connectionResult = null;
+    if (config.rpcUrl && config.managerPrivateKey && config.contractAddress) {
+      console.log('\n🔗 Testing blockchain connection...\n');
+      connectionResult = await testConnection();
+      
+      if (!connectionResult.success) {
+        console.warn('\n⚠️  Failed to connect to blockchain. Server will start in limited mode.');
+      } else {
+        console.log('\n✅ Blockchain connection successful!\n');
+      }
+    } else {
+      console.warn('\n⚠️  Blockchain not configured. Server starting in limited mode.\n');
     }
     
-    console.log('\n✅ Blockchain connection successful!\n');
-    
-    // Start Express server - Listen on all interfaces (0.0.0.0) to allow external access
-    app.listen(config.port, '0.0.0.0', () => {
+    app.listen(config.port, 'localhost', () => {
       console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
       console.log('🚀 USDT Rain Backend Server');
       console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
       console.log(`📡 Server running on: http://localhost:${config.port}`);
       console.log(`🌐 API endpoint: http://localhost:${config.port}${config.apiPrefix}`);
       console.log(`🔧 Environment: ${config.nodeEnv}`);
-      console.log(`⛓️  Network: ${config.networkName} (Chain ID: ${config.chainId})`);
-      console.log(`📝 Contract: ${config.contractAddress}`);
-      console.log(`👤 Manager: ${connectionResult.managerAddress}`);
-      console.log(`🔑 Manager Status: ${connectionResult.isManager ? '✅ Authorized' : '⚠️  Not Authorized'}`);
-      console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
-      
-      if (!connectionResult.isManager) {
-        console.warn('⚠️  WARNING: Your wallet is not set as the contract manager!');
-        console.warn('   You may not have permission to add/remove eligible users.\n');
+      if (connectionResult?.success) {
+        console.log(`⛓️  Network: ${config.networkName} (Chain ID: ${config.chainId})`);
+        console.log(`📝 Contract: ${config.contractAddress}`);
+        console.log(`👤 Manager: ${connectionResult.managerAddress}`);
+        console.log(`🔑 Manager Status: ${connectionResult.isManager ? '✅ Authorized' : '⚠️  Not Authorized'}`);
       }
+      console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
       
       logger.info('Server started successfully');
     });

@@ -1,7 +1,6 @@
 import { ethers } from 'ethers';
 import { config } from './env.js';
 
-// ✅ CORRECT ABI: NO PARAMETER NAME (exactly matching user's working code)
 const CONTRACT_ABI = [
   "function addEligibleUser(address) external",
   "function removeEligibleUser(address) external", 
@@ -19,21 +18,28 @@ const CONTRACT_ABI = [
 
 console.log('✅ Contract ABI loaded successfully');
 
-// ✅ UCChain Provider Configuration (exactly matching user's working code)
-export const provider = new ethers.JsonRpcProvider(config.rpcUrl, { 
-  chainId: config.chainId, 
-  name: config.networkName 
-});
+let provider = null;
+let managerWallet = null;
+let contract = null;
 
-// ✅ Manager Wallet
-export const managerWallet = new ethers.Wallet(config.managerPrivateKey, provider);
+if (config.rpcUrl && config.managerPrivateKey && config.contractAddress) {
+  provider = new ethers.JsonRpcProvider(config.rpcUrl, { 
+    chainId: config.chainId, 
+    name: config.networkName 
+  });
 
-// ✅ Contract Instance
-export const contract = new ethers.Contract(
-  config.contractAddress,
-  CONTRACT_ABI,
-  managerWallet
-);
+  managerWallet = new ethers.Wallet(config.managerPrivateKey, provider);
+
+  contract = new ethers.Contract(
+    config.contractAddress,
+    CONTRACT_ABI,
+    managerWallet
+  );
+} else {
+  console.warn('⚠️  Blockchain not configured - missing required environment variables');
+}
+
+export { provider, managerWallet, contract };
 
 // ✅ Exported for direct use (matching user's approach)
 export { ethers };
@@ -53,12 +59,21 @@ export const parseAmount = (amount, decimals = 18) => {
   return ethers.parseUnits(amount.toString(), decimals);
 };
 
-// Test blockchain connection
+export const isBlockchainConfigured = () => {
+  return provider !== null && managerWallet !== null && contract !== null;
+};
+
 export const testConnection = async () => {
+  if (!isBlockchainConfigured()) {
+    return {
+      success: false,
+      error: 'Blockchain not configured - missing environment variables'
+    };
+  }
+
   try {
     console.log('🔗 Testing blockchain connection...');
     
-    // Test provider connection
     const network = await provider.getNetwork();
     console.log(`✅ Connected to ${network.name} (Chain ID: ${network.chainId})`);
     

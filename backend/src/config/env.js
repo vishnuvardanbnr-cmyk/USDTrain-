@@ -18,12 +18,11 @@ const requiredEnvVars = [
 const missingVars = requiredEnvVars.filter(varName => !process.env[varName]);
 
 if (missingVars.length > 0) {
-  console.error('❌ Missing required environment variables:');
+  console.warn('⚠️  Missing required environment variables:');
   missingVars.forEach(varName => {
-    console.error(`   - ${varName}`);
+    console.warn(`   - ${varName}`);
   });
-  console.error('\nPlease create a .env file based on .env.example');
-  process.exit(1);
+  console.warn('\nBackend will start in limited mode. Please set these environment variables to enable full functionality.');
 }
 
 export const config = {
