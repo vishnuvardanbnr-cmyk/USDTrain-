@@ -69,7 +69,6 @@ async function testEndpoint(
 async function runTests() {
   console.log('🧪 Testing Backend Integration\n');
   console.log(`Backend URL: ${BACKEND_URL}`);
-  console.log(`API Key: ${API_KEY ? '✅ Configured' : '⚠️  Not configured'}\n`);
   console.log('━'.repeat(80));
 
   // Test 1: Health Check
