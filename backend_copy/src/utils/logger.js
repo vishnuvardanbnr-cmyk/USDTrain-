@@ -94,7 +94,6 @@ export const requestLogger = (req, res, next) => {
     userAgent: req.headers['user-agent']
   };
   
-  logger.info('📥 Incoming request', requestLog);
   
   // Capture response
   const originalSend = res.send;
