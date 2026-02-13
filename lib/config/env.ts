@@ -177,9 +177,9 @@ export function isCorrectNetwork(currentChainId: number): boolean {
 export function getNetworkName(chainId: number): string {
   switch (chainId) {
     case 56:
-      return 'BSC Mainnet';
+      return 'BNB Chain';
     case 97:
-      return 'BSC Testnet';
+      return 'BNB Testnet';
     case 1136:
       return 'UCChain Public';
     case 1137:

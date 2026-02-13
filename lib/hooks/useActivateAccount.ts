@@ -163,12 +163,12 @@ export function useActivateAccount() {
           console.warn('Could not verify registration status:', error);
         }
         
-        // 7. Check BNB balance for gas
-        const bnbBalance = await signer.provider?.getBalance(userAddress);
-        console.log('BNB Balance:', bnbBalance?.toString());
+        // 7. Check native token balance for gas
+        const nativeBalance = await signer.provider?.getBalance(userAddress);
+        console.log('Native Balance:', nativeBalance?.toString());
         
-        if (bnbBalance && bnbBalance < BigInt(10 ** 16)) { // Less than 0.01 BNB
-          throw new Error('Insufficient BNB for gas fees. You need at least 0.01 BNB. Please add BNB to your wallet.');
+        if (nativeBalance && nativeBalance < BigInt(10 ** 16)) { // Less than 0.01
+          throw new Error('Insufficient UC for gas fees. You need at least 0.01 UC. Please add UC to your wallet.');
         }
         
         // 8. Try to estimate gas for activation (optional - will proceed even if fails)
@@ -189,7 +189,7 @@ export function useActivateAccount() {
           } else if (errorMessage.includes('paused') || errorMessage.includes('Pausable: paused')) {
             throw new Error('The contract is currently paused. Please try again later or contact support.');
           } else if (errorMessage.includes('insufficient funds') && !errorMessage.includes('USDT')) {
-            throw new Error('Insufficient BNB for gas fees. Please add some BNB to your wallet.');
+            throw new Error('Insufficient UC for gas fees. Please add some UC to your wallet.');
           }
           
           // For other errors including "missing revert data", log but continue
@@ -269,7 +269,7 @@ export function useActivateAccount() {
           description = "Please register your account first.";
         } else if (errorMessage.includes('missing revert data') || errorMessage.includes('CALL_EXCEPTION')) {
           title = "Activation Requirements Not Met";
-          description = "Please refresh the page and try again. Ensure you have:\n• At least $25 USDT\n• Approved the contract\n• BNB for gas fees";
+          description = "Please refresh the page and try again. Ensure you have:\n• At least $25 USDT\n• Approved the contract\n• UC for gas fees";
         } else if (errorMessage.includes('approval expired')) {
           title = "Approval Expired";
           description = "Your USDT approval has expired. Please refresh the page and try activating again.";

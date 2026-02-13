@@ -43,8 +43,8 @@ export function parseError(error: unknown): ParsedError {
   ) {
     return {
       title: 'Insufficient Funds',
-      message: 'You don\'t have enough BNB to pay for gas fees.',
-      action: 'Please add BNB to your wallet and try again.',
+      message: 'You don\'t have enough UC to pay for gas fees.',
+      action: 'Please add UC to your wallet and try again.',
     };
   }
 
@@ -94,7 +94,7 @@ export function parseError(error: unknown): ParsedError {
     return {
       title: 'Wrong Network',
       message: 'Please switch to the correct network in your wallet.',
-      action: 'Switch to BSC Testnet or BSC Mainnet.',
+      action: 'Switch to UCChain in your wallet.',
     };
   }
 

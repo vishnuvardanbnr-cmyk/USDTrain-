@@ -66,9 +66,9 @@ export function promptWalletInstallation(): void {
 }
 
 /**
- * Switches to BSC network with proper error handling
+ * Switches to UCChain network with proper error handling
  */
-export async function switchToBNBChain(): Promise<void> {
+export async function switchToTargetNetwork(): Promise<void> {
   if (!isWalletAvailable()) {
     throw new WalletNotInstalledError();
   }
@@ -79,61 +79,49 @@ export async function switchToBNBChain(): Promise<void> {
   }
 
   try {
-    // Check if already on the correct network
     const network = await provider.getNetwork();
     const targetChainId = BigInt(ADDRESSES.CHAIN_ID);
 
     if (network.chainId === targetChainId) {
-      console.log(`Already on BSC ${ADDRESSES.CHAIN_ID === 97 ? 'Testnet' : 'Mainnet'}`);
+      console.log('Already on UCChain');
       return;
     }
 
-    console.log(`Requesting network switch to BSC ${ADDRESSES.CHAIN_ID === 97 ? 'Testnet' : 'Mainnet'}...`);
+    console.log('Requesting network switch to UCChain...');
 
-    // Try to switch to BSC network
     const windowWithEthereum = window as typeof window & { ethereum?: { request: (args: EthereumRequestParams) => Promise<unknown> } };
     await windowWithEthereum.ethereum!.request({
       method: 'wallet_switchEthereumChain',
       params: [{ chainId: `0x${ADDRESSES.CHAIN_ID.toString(16)}` }],
     });
 
-    console.log(`Successfully switched to BSC ${ADDRESSES.CHAIN_ID === 97 ? 'Testnet' : 'Mainnet'}`);
+    console.log('Successfully switched to UCChain');
   } catch (error: unknown) {
     console.error('Network switch error:', error);
 
     const web3Error = error as { code?: number; message?: string };
-    // Handle case where network doesn't exist in wallet
     if (web3Error.code === 4902 || web3Error.code === -32603) {
       try {
-        console.log(`Adding BSC ${ADDRESSES.CHAIN_ID === 97 ? 'Testnet' : 'Mainnet'} to wallet...`);
+        console.log('Adding UCChain to wallet...');
         const windowWithEthereum = window as typeof window & { ethereum?: { request: (args: EthereumRequestParams) => Promise<unknown> } };
         await windowWithEthereum.ethereum!.request({
           method: 'wallet_addEthereumChain',
           params: [{
             chainId: `0x${ADDRESSES.CHAIN_ID.toString(16)}`,
-            chainName: ADDRESSES.CHAIN_ID === 97 ? 'BNB Smart Chain Testnet' : 'BNB Smart Chain',
+            chainName: 'UCChain',
             nativeCurrency: {
-              name: 'BNB',
-              symbol: 'BNB',
+              name: 'UC',
+              symbol: 'UC',
               decimals: 18,
             },
-            rpcUrls: ADDRESSES.CHAIN_ID === 97
-              ? [
-                  'https://data-seed-prebsc-1-s1.bnbchain.org:8545/',
-                  'https://bsc-testnet-dataseed1.binance.org/',
-                  'https://bsc-testnet-dataseed2.binance.org/',
-                  'https://bsc-testnet-dataseed3.binance.org/'
-                ]
-              : ['https://bsc-dataseed.binance.org/'],
-            blockExplorerUrls: ADDRESSES.CHAIN_ID === 97
-              ? ['https://testnet.bscscan.com']
-              : ['https://bscscan.com']
+            rpcUrls: [ADDRESSES.RPC_URL],
+            blockExplorerUrls: [ADDRESSES.BLOCK_EXPLORER]
           }]
         });
-        console.log(`BSC ${ADDRESSES.CHAIN_ID === 97 ? 'Testnet' : 'Mainnet'} added successfully`);
+        console.log('UCChain added successfully');
       } catch (addError: unknown) {
-        console.error('Failed to add BSC network:', addError);
-        throw new NetworkSwitchError(`Failed to add BSC ${ADDRESSES.CHAIN_ID === 97 ? 'Testnet' : 'Mainnet'} to your wallet. Please add it manually.`);
+        console.error('Failed to add UCChain network:', addError);
+        throw new NetworkSwitchError('Failed to add UCChain to your wallet. Please add it manually.');
       }
     } else if (web3Error.code === 4001) {
       throw new NetworkSwitchError('Network switch cancelled by user.');
@@ -168,11 +156,6 @@ export async function getWeb3Provider(): Promise<ethers.BrowserProvider> {
     // Test the connection
     const network = await provider.getNetwork();
 
-    // Disable ENS resolution for BSC networks to avoid errors
-    if (network.chainId === BigInt(97) || network.chainId === BigInt(56)) {
-      // BSC testnet or mainnet - ENS not supported
-      // This prevents ethers from attempting ENS resolution
-    }
   } catch (error: unknown) {
     console.error('Provider connection test failed:', error);
     const web3Error = error as { code?: number };
@@ -182,8 +165,8 @@ export async function getWeb3Provider(): Promise<ethers.BrowserProvider> {
     throw new WalletNotInstalledError();
   }
 
-  // Switch to BSC network
-  await switchToBNBChain();
+  // Switch to UCChain network
+  await switchToTargetNetwork();
 
   return provider;
 }

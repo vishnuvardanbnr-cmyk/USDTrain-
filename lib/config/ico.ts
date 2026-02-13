@@ -82,7 +82,7 @@ export const ICO_CONFIG = {
   symbol: 'UCC',
   decimals: 18,
   contractAddress: {
-    bsc: '0x...',
+    ucchain: '0x...',
     ethereum: '0x...'
   },
   referralBonus: 5, // 5%
@@ -90,10 +90,10 @@ export const ICO_CONFIG = {
   tokenDistribution: TOKEN_DISTRIBUTION,
   vestingSchedule: VESTING_SCHEDULE,
   networks: {
-    bsc: {
-      chainId: 56,
-      rpcUrl: 'https://bsc-dataseed.binance.org',
-      blockExplorer: 'https://bscscan.com'
+    ucchain: {
+      chainId: 1136,
+      rpcUrl: 'https://rpc.public.ucchain.org/',
+      blockExplorer: 'https://explorer.ucchain.org'
     },
     ethereum: {
       chainId: 1,

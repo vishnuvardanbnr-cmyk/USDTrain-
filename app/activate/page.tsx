@@ -20,7 +20,7 @@ const USDT_ABI = [
 
 export default function ActivatePage() {
   const router = useRouter();
-  const { signer, address, connect, isConnecting } = useWallet();
+  const { signer, address, connect, isConnecting, readProvider } = useWallet();
   const { toast } = useToast();
   const [usdtBalance, setUsdtBalance] = useState<null | number>(null);
   const [loading, setLoading] = useState(false);
@@ -33,47 +33,30 @@ export default function ActivatePage() {
   const activateMutation = useActivateAccount();
   const { data: userInfo, isLoading: loadingUserInfo } = useUserInfo(address || undefined);
 
-  // Fetch USDT balance
+  // Fetch USDT balance using readProvider for reliable reads
   useEffect(() => {
     const fetchBalance = async () => {
-      if (!signer || !address) {
+      if (!address) {
         setUsdtBalance(null);
         return;
       }
-      // Only allow valid hex addresses (no ENS, no empty, no null)
       if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
         setUsdtBalance(null);
         toast({
           title: "Invalid Wallet Address",
-          description: "ENS names are not supported on BSC. Please connect with a valid hexadecimal address.",
+          description: "ENS names are not supported on this network. Please connect with a valid hexadecimal address.",
           variant: "destructive",
         });
         return;
       }
 
-      // Additional check: ensure we're on BSC network (chainId 97 or 56)
-      // This prevents ENS resolution attempts on non-ENS networks
-      try {
-        const network = await signer.provider?.getNetwork();
-        if (network && (network.chainId === BigInt(1137) || network.chainId === BigInt(1137))) {
-          // BSC network - ENS not supported, but ethers might still try
-          // We'll proceed but catch any ENS-related errors
-        }
-      } catch (networkError) {
-        console.warn('Could not verify network:', networkError);
-      }
       setLoading(true);
       try {
-        const usdt = new Contract(ADDRESSES.USDT, USDT_ABI, signer);
-         try {
-           const bal = await usdt.balanceOf(address);
-           const dec = await usdt.decimals();
-           setDecimals(Number(dec));
-           setUsdtBalance(Number(bal) / 10 ** Number(dec));
-         } catch (contractError: unknown) {
-           console.error('Contract error:', contractError);
-           throw contractError;
-         }
+        const usdt = new Contract(ADDRESSES.USDT, USDT_ABI, readProvider);
+        const bal = await usdt.balanceOf(address);
+        const dec = await usdt.decimals();
+        setDecimals(Number(dec));
+        setUsdtBalance(Number(bal) / 10 ** Number(dec));
       } catch (e) {
         setUsdtBalance(null);
         console.error('Error fetching USDT balance:', e);
@@ -82,7 +65,7 @@ export default function ActivatePage() {
       }
     };
     fetchBalance();
-  }, [signer, address, toast]);
+  }, [address, readProvider, toast]);
 
   const handleActivate = async () => {
     activateMutation.mutate();

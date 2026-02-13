@@ -84,7 +84,7 @@ export interface ICOConfig {
   symbol: string;
   decimals: number;
   contractAddress: {
-    bsc: string;
+    ucchain: string;
     ethereum: string;
   };
   referralBonus: number;
@@ -92,7 +92,7 @@ export interface ICOConfig {
   tokenDistribution: TokenDistribution;
   vestingSchedule: VestingSchedule;
   networks: {
-    bsc: NetworkConfig;
+    ucchain: NetworkConfig;
     ethereum: NetworkConfig;
   };
   socials: {

@@ -150,7 +150,7 @@ export function useWithdraw() {
         description = 'You cancelled the withdrawal in your wallet.';
       } else if (errorMessage.includes('insufficient funds')) {
         userMessage = 'Insufficient Balance';
-        description = 'You don\'t have enough BNB to pay for gas fees.';
+        description = 'You don\'t have enough UC to pay for gas fees.';
       } else if (errorMessage.includes('No earnings available')) {
         userMessage = 'No Earnings Available';
         description = 'You don\'t have any earnings to withdraw.';

@@ -2,7 +2,7 @@ import { ICO_CONFIG } from './config/ico';
 
 export const SUPPORTED_TOKENS: Record<string, { name: string; icon: string }> = {
   USDT: { name: 'USDT', icon: '/images/tether.svg' },
-  BNB: { name: 'BNB', icon: '/images/bnb.svg' },
+  UC: { name: 'UC', icon: '/images/bnb.svg' },
 };
 
 export const TECH_PARTNERS = [

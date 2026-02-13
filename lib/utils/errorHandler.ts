@@ -45,8 +45,8 @@ export function handleError(error: any): ErrorDetails {
       case 'INSUFFICIENT_FUNDS':
         return {
           title: 'Insufficient Funds',
-          message: 'You do not have enough BNB to pay for gas fees.',
-          action: 'Add BNB to your wallet',
+          message: 'You do not have enough UC to pay for gas fees.',
+          action: 'Add UC to your wallet',
           retryable: false,
         };
       case 'UNPREDICTABLE_GAS_LIMIT':
@@ -85,8 +85,8 @@ export function handleError(error: any): ErrorDetails {
   if (errorMessage.includes('network') || errorMessage.includes('chain')) {
     return {
       title: 'Wrong Network',
-      message: 'Please switch to UBC Mainet in your wallet.',
-      action: 'Switch to UBC Mainet',
+      message: 'Please switch to UCChain in your wallet.',
+      action: 'Switch to UCChain',
       retryable: true,
     };
   }
@@ -189,8 +189,8 @@ export function handleError(error: any): ErrorDetails {
   if (errorMessage.includes('gas required exceeds allowance')) {
     return {
       title: 'Insufficient Gas',
-      message: 'You do not have enough BNB to pay for this transaction.',
-      action: 'Add BNB to your wallet',
+      message: 'You do not have enough UC to pay for this transaction.',
+      action: 'Add UC to your wallet',
       retryable: false,
     };
   }
