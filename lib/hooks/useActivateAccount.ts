@@ -1,14 +1,21 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { getWriteContract } from '../contracts/USDTRain';
+import { getReadContract, getWriteContract } from '../contracts/USDTRain';
 import { Contract } from "ethers";
 import { useWallet } from '../wallet';
 import { useToast } from '@/components/ui/use-toast';
+
+const USDT_ABI = [
+  "function approve(address spender, uint256 amount) public returns (bool)",
+  "function allowance(address owner, address spender) public view returns (uint256)",
+  "function balanceOf(address owner) public view returns (uint256)",
+  "function decimals() public view returns (uint8)"
+];
 
 /**
  * Hook for activating user account in the USDTRain contract
  */
 export function useActivateAccount() {
-  const { signer } = useWallet();
+  const { signer, readProvider } = useWallet();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -18,40 +25,32 @@ export function useActivateAccount() {
         throw new Error('Wallet not connected');
       }
 
-      const contract = getWriteContract(signer);
+      const readContract = getReadContract(readProvider);
+      const writeContract = getWriteContract(signer);
 
       try {
-        // 1. Fetch activation fee and USDT token address
-        const activationFee = await contract.ACTIVATION_FEE();
-        const usdtTokenAddress = await contract.usdtToken();
+        // 1. Fetch activation fee and USDT token address via readProvider
+        const activationFee = await readContract.ACTIVATION_FEE();
+        const usdtTokenAddress = await readContract.usdtToken();
 
-        // 2. Create USDT contract instance
-        const usdtAbi = [
-          "function approve(address spender, uint256 amount) public returns (bool)",
-          "function allowance(address owner, address spender) public view returns (uint256)",
-          "function balanceOf(address owner) public view returns (uint256)",
-          "function decimals() public view returns (uint8)"
-        ];
-        if (!contract.runner) {
-          throw new Error("Contract runner is not available");
-        }
-        const usdt = new Contract(usdtTokenAddress, usdtAbi, signer);
+        // 2. Create USDT contract instances - read via readProvider, write via signer
+        const usdtRead = new Contract(usdtTokenAddress, USDT_ABI, readProvider);
+        const usdtWrite = new Contract(usdtTokenAddress, USDT_ABI, signer);
 
-        // 3. Verify USDT contract and check user balance
+        // 3. Verify USDT contract and check user balance via readProvider
         const userAddress = await signer.getAddress();
         
-        // Verify the USDT contract is valid
         let balance, decimals;
         try {
           console.log('Checking USDT contract at:', usdtTokenAddress);
-          decimals = await usdt.decimals();
-          balance = await usdt.balanceOf(userAddress);
+          decimals = await usdtRead.decimals();
+          balance = await usdtRead.balanceOf(userAddress);
         } catch (error) {
           console.error('USDT contract error:', error);
           throw new Error(`Invalid USDT contract address (${usdtTokenAddress}). Please contact support or check your contract configuration.`);
         }
-        const minRequiredUSD = 25; // Minimum 25 USD worth of USDT
-        const minRequiredUSDT = BigInt(minRequiredUSD * (10 ** Number(decimals))); // Convert to USDT units
+        const minRequiredUSD = 25;
+        const minRequiredUSDT = BigInt(minRequiredUSD * (10 ** Number(decimals)));
 
         console.log('USDT Balance:', balance.toString(), 'Required:', minRequiredUSDT.toString());
 
@@ -59,26 +58,23 @@ export function useActivateAccount() {
           throw new Error(`Insufficient USDT balance. You need at least $${minRequiredUSD} worth of USDT (${minRequiredUSDT.toString()} USDT) to activate your account.`);
         }
 
-        // Use the minimum of activationFee and minRequiredUSDT
         const requiredAmount = activationFee > minRequiredUSDT ? activationFee : minRequiredUSDT;
 
-        // 4. Check allowance and re-approve if needed
-        let allowance = await usdt.allowance(userAddress, contract.target);
+        // 4. Check allowance via readProvider and approve via signer if needed
+        let allowance = await usdtRead.allowance(userAddress, writeContract.target);
         console.log('Current allowance:', allowance.toString(), 'Required:', requiredAmount.toString());
         
         if (allowance < requiredAmount) {
           console.log('Insufficient allowance, requesting approval...');
           
-          // If there's any existing allowance, reset it to 0 first (some tokens require this)
           if (allowance > BigInt(0)) {
             console.log('Resetting existing allowance to 0...');
-            const resetTx = await usdt.approve(contract.target, BigInt(0));
+            const resetTx = await usdtWrite.approve(writeContract.target, BigInt(0));
             await resetTx.wait();
           }
           
-          // Approve contract to spend USDT (approve more for future use)
-          const approvalAmount = requiredAmount * BigInt(2); // Approve 2x for future activations
-          const approveTx = await usdt.approve(contract.target, approvalAmount);
+          const approvalAmount = requiredAmount * BigInt(2);
+          const approveTx = await usdtWrite.approve(writeContract.target, approvalAmount);
           console.log('USDT approve tx sent:', approveTx.hash);
           
           toast({
@@ -89,8 +85,7 @@ export function useActivateAccount() {
           await approveTx.wait();
           console.log('USDT approved for activation fee');
           
-          // Verify approval was successful
-          allowance = await usdt.allowance(userAddress, contract.target);
+          allowance = await usdtRead.allowance(userAddress, writeContract.target);
           console.log('New allowance after approval:', allowance.toString());
           
           if (allowance < requiredAmount) {
@@ -105,9 +100,9 @@ export function useActivateAccount() {
           console.log('Sufficient allowance already exists');
         }
 
-        // 5. Re-verify balance and allowance before activation
-        const finalBalance = await usdt.balanceOf(userAddress);
-        const finalAllowance = await usdt.allowance(userAddress, contract.target);
+        // 5. Re-verify balance and allowance via readProvider before activation
+        const finalBalance = await usdtRead.balanceOf(userAddress);
+        const finalAllowance = await usdtRead.allowance(userAddress, writeContract.target);
         
         console.log('Final checks - Balance:', finalBalance.toString(), 'Allowance:', finalAllowance.toString());
         
@@ -119,13 +114,9 @@ export function useActivateAccount() {
           throw new Error('USDT approval expired or insufficient. Please try activating again.');
         }
         
-        // 6. Check user registration and activation status
-        let isRegistered = false;
-        let isAlreadyActive = false;
-        
+        // 6. Check user registration and activation status via readProvider
         try {
-          // Try to get user ID first (simpler call)
-          const userId = await contract.getUserIdByAddress(userAddress);
+          const userId = await readContract.getUserIdByAddress(userAddress);
           const userIdNum = Number(userId);
           console.log('User ID:', userIdNum);
           
@@ -133,12 +124,9 @@ export function useActivateAccount() {
             throw new Error('You must register your account before activating. Please go to the Register page first.');
           }
           
-          isRegistered = true;
-          
-          // Now try to get full user info
           try {
-            const userInfo = await contract.getUserInfo(userAddress);
-            isAlreadyActive = userInfo[5] === true;
+            const userInfo = await readContract.getUserInfo(userAddress);
+            const isAlreadyActive = userInfo[5] === true;
             
             console.log('User info:', {
               userId: userInfo[0].toString(),
@@ -150,31 +138,29 @@ export function useActivateAccount() {
               throw new Error('Your account is already activated. Please refresh the page.');
             }
           } catch (infoError: any) {
+            if (infoError.message?.includes('activated')) throw infoError;
             console.warn('Could not fetch full user info, continuing...', infoError);
-            // If we can't get user info but have a valid user ID, continue
           }
         } catch (error: any) {
           const errMsg = error.message || String(error);
           if (errMsg.includes('register') || errMsg.includes('activated')) {
             throw error;
           }
-          // If we can't check registration, log warning but continue
-          // The contract will reject if not registered
           console.warn('Could not verify registration status:', error);
         }
         
-        // 7. Check native token balance for gas
-        const nativeBalance = await signer.provider?.getBalance(userAddress);
+        // 7. Check native token balance for gas via readProvider
+        const nativeBalance = await readProvider.getBalance(userAddress);
         console.log('Native Balance:', nativeBalance?.toString());
         
-        if (nativeBalance && nativeBalance < BigInt(10 ** 16)) { // Less than 0.01
+        if (nativeBalance && nativeBalance < BigInt(10 ** 16)) {
           throw new Error('Insufficient UC for gas fees. You need at least 0.01 UC. Please add UC to your wallet.');
         }
         
         // 8. Try to estimate gas for activation (optional - will proceed even if fails)
         let gasEstimate;
         try {
-          gasEstimate = await contract.activateAccount.estimateGas();
+          gasEstimate = await writeContract.activateAccount.estimateGas();
           console.log('✅ Activation gas estimate:', gasEstimate.toString());
         } catch (error) {
           console.warn('⚠️ Gas estimation failed, will try transaction anyway:', error);
@@ -200,7 +186,7 @@ export function useActivateAccount() {
         // 9. Send activation transaction
         let tx;
         try {
-          tx = await contract.activateAccount(gasEstimate ? {
+          tx = await writeContract.activateAccount(gasEstimate ? {
             gasLimit: gasEstimate * BigInt(12) / BigInt(10) // Add 20% buffer
           } : {
             gasLimit: BigInt(500000) // Default gas limit if estimation failed
