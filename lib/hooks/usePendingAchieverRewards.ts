@@ -13,17 +13,13 @@ export interface PendingAchieverReward {
 }
 
 export function usePendingAchieverRewards() {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'pendingAchieverRewards'],
     queryFn: async (): Promise<PendingAchieverReward[]> => {
-      if (!provider) {
-        return [];
-      }
-
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
         
         // Get total users
         const totalUsers = await contract.totalUsers();
@@ -101,7 +97,7 @@ export function usePendingAchieverRewards() {
         return [];
       }
     },
-    enabled: !!provider,
+    enabled: true,
     staleTime: 30000,
     refetchInterval: 60000,
   });

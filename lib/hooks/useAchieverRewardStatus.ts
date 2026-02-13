@@ -19,17 +19,17 @@ export interface AchieverRewardStatusData {
  * Checks if user has achieved each level and if they've claimed the reward
  */
 export function useAchieverRewardStatus(userAddress?: string | null) {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'achieverRewardStatus', userAddress],
     queryFn: async (): Promise<AchieverRewardStatusData | null> => {
-      if (!userAddress || !provider) {
+      if (!userAddress) {
         return null;
       }
 
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
         
         // Get user ID first
         const userId = await contract.getUserIdByAddress(userAddress);
@@ -81,7 +81,7 @@ export function useAchieverRewardStatus(userAddress?: string | null) {
         return null;
       }
     },
-    enabled: !!userAddress && !!provider,
+    enabled: !!userAddress,
     staleTime: 30000, // 30 seconds
     refetchInterval: 60000, // Refetch every minute
   });

@@ -39,12 +39,12 @@ export function useContractEvents(
   userAddress?: string | null,
   handlers?: EventHandlers
 ) {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   useEffect(() => {
-    if (!provider || !userAddress) {
+    if (!userAddress) {
       return;
     }
 
@@ -52,7 +52,7 @@ export function useContractEvents(
     const listeners: Array<() => void> = [];
 
     try {
-      contract = getReadContract(provider);
+      contract = getReadContract(readProvider);
 
       // UserRegistered Event
       const onUserRegistered = (userId: bigint, userAddr: string, sponsorId: bigint, event: any) => {
@@ -234,7 +234,7 @@ export function useContractEvents(
       console.log('Cleaning up contract event listeners');
       listeners.forEach(cleanup => cleanup());
     };
-  }, [provider, userAddress, queryClient, toast, handlers]);
+  }, [readProvider, userAddress, queryClient, toast, handlers]);
 }
 
 /**
@@ -250,11 +250,11 @@ export function useContractEventListener(
   eventTypes: Array<'UserRegistered' | 'UserActivated' | 'LevelIncomePaid' | 'ProfileUpdated'> = [],
   onEvent?: (eventType: string, data: any) => void
 ) {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (!provider || !userAddress || eventTypes.length === 0) {
+    if (!userAddress || eventTypes.length === 0) {
       return;
     }
 
@@ -262,7 +262,7 @@ export function useContractEventListener(
     const listeners: Array<() => void> = [];
 
     try {
-      contract = getReadContract(provider);
+      contract = getReadContract(readProvider);
 
       eventTypes.forEach(eventType => {
         const listener = (...args: any[]) => {
@@ -287,5 +287,5 @@ export function useContractEventListener(
     return () => {
       listeners.forEach(cleanup => cleanup());
     };
-  }, [provider, userAddress, eventTypes, queryClient, onEvent]);
+  }, [readProvider, userAddress, eventTypes, queryClient, onEvent]);
 }

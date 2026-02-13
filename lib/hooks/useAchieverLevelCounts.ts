@@ -11,17 +11,17 @@ export interface AchieverLevelCountsData {
  * This shows how many users at each achiever level the user has in their network
  */
 export function useAchieverLevelCounts(userAddress?: string | null) {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'achieverLevelCounts', userAddress],
     queryFn: async (): Promise<AchieverLevelCountsData | null> => {
-      if (!userAddress || !provider) {
+      if (!userAddress) {
         return null;
       }
 
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
         
         // Get level counts for the user
         const counts = await contract.getUserLevelCounts(userAddress);
@@ -34,7 +34,7 @@ export function useAchieverLevelCounts(userAddress?: string | null) {
         return null;
       }
     },
-    enabled: !!userAddress && !!provider,
+    enabled: !!userAddress,
     staleTime: 30000, // 30 seconds
     refetchInterval: 60000, // Refetch every minute
   });

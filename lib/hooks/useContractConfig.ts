@@ -44,15 +44,13 @@ export interface ContractConfig {
  * Shows all contract settings for transparency
  */
 export function useContractConfig() {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'contractConfig'],
     queryFn: async (): Promise<ContractConfig | null> => {
-      if (!provider) return null;
-
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
 
         // Fetch all configuration data in parallel
         const [
@@ -148,7 +146,7 @@ export function useContractConfig() {
         return null;
       }
     },
-    enabled: !!provider,
+    enabled: true,
     staleTime: 300000, // 5 minutes
     refetchInterval: 600000, // Refetch every 10 minutes
   });

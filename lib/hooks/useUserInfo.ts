@@ -8,18 +8,18 @@ import { UserInfo } from '../contracts/USDTRain';
  * Hook to fetch user information from the USDTRain contract
  */
 export function useUserInfo(userAddress?: string | null) {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
   const { toast } = useToast();
 
   return useQuery({
     queryKey: ['usdtrain', 'userInfo', userAddress],
     queryFn: async (): Promise<UserInfo | null> => {
-      if (!userAddress || !provider) {
+      if (!userAddress) {
         return null;
       }
 
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
         const result = await contract.getUserInfo(userAddress);
 
         return {
@@ -53,7 +53,7 @@ export function useUserInfo(userAddress?: string | null) {
           throw error;
       }
     },
-    enabled: !!userAddress && !!provider,
+    enabled: !!userAddress,
     staleTime: 30000, // 30 seconds
     refetchInterval: 60000, // Refetch every minute
     retry: (failureCount, error) => {

@@ -33,17 +33,13 @@ export interface GlobalPoolData {
  * Hook to fetch global pool information
  */
 export function useGlobalPool(userAddress?: string | null) {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'globalPool', userAddress],
     queryFn: async (): Promise<GlobalPoolData | null> => {
-      if (!provider) {
-        return null;
-      }
-
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
 
         // Get global pool balance
         const balance = await contract.globalPoolBalance();
@@ -221,7 +217,7 @@ export function useGlobalPool(userAddress?: string | null) {
         return null;
       }
     },
-    enabled: !!provider,
+    enabled: true,
     staleTime: 10000, // 10 seconds - shorter to see updates faster
     refetchInterval: 30000, // Refetch every 30 seconds
     refetchOnMount: true,

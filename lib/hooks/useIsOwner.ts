@@ -9,17 +9,17 @@ import { useWallet } from '../wallet';
  * 2. First registered user (the one who registered with sponsor ID 0)
  */
 export function useIsOwner() {
-  const { address, provider } = useWallet();
+  const { address, readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'isOwner', address],
     queryFn: async (): Promise<boolean> => {
-      if (!address || !provider) {
+      if (!address) {
         return false;
       }
 
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
         
         // Check if user is the contract owner
         const ownerAddress = await contract.owner();
@@ -48,7 +48,7 @@ export function useIsOwner() {
         return false;
       }
     },
-    enabled: !!address && !!provider,
+    enabled: !!address,
     staleTime: 60000, // 1 minute
     refetchInterval: 120000, // Refetch every 2 minutes
   });

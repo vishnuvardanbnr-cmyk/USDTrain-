@@ -88,17 +88,17 @@ export function useTransactions(
   pageSize: number = 20,
   filterType: TransactionType = 'all'
 ) {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'transactions', userId?.toString(), page, pageSize, filterType],
     queryFn: async (): Promise<TransactionData | null> => {
-      if (!userId || userId === BigInt(0) || !provider) {
+      if (!userId || userId === BigInt(0)) {
         return null;
       }
 
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
 
         // Fetch all transactions for the user
         const result = await contract.getUserTransactions(userId);
@@ -202,7 +202,7 @@ export function useTransactions(
         throw error;
       }
     },
-    enabled: !!userId && userId !== BigInt(0) && !!provider,
+    enabled: !!userId && userId !== BigInt(0),
     staleTime: 30000, // 30 seconds
     refetchInterval: 60000, // Refetch every minute
     retry: 2,
@@ -217,17 +217,17 @@ export function useTransactions(
  * @returns Query result with recent transactions
  */
 export function useRecentTransactions(userId?: bigint | null, count: number = 10) {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'recentTransactions', userId?.toString(), count],
     queryFn: async (): Promise<Transaction[] | null> => {
-      if (!userId || userId === BigInt(0) || !provider) {
+      if (!userId || userId === BigInt(0)) {
         return null;
       }
 
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
 
         // Try to use getUserRecentTransactions if available
         let rawTransactions;
@@ -260,7 +260,7 @@ export function useRecentTransactions(userId?: bigint | null, count: number = 10
         throw error;
       }
     },
-    enabled: !!userId && userId !== BigInt(0) && !!provider,
+    enabled: !!userId && userId !== BigInt(0),
     staleTime: 30000,
     refetchInterval: 60000,
     retry: 2,
@@ -274,17 +274,17 @@ export function useRecentTransactions(userId?: bigint | null, count: number = 10
  * @returns Query result with transaction stats
  */
 export function useTransactionStats(userId?: bigint | null) {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'transactionStats', userId?.toString()],
     queryFn: async () => {
-      if (!userId || userId === BigInt(0) || !provider) {
+      if (!userId || userId === BigInt(0)) {
         return null;
       }
 
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
         const rawTransactions = await contract.getUserTransactions(userId);
 
         // Calculate statistics
@@ -330,7 +330,7 @@ export function useTransactionStats(userId?: bigint | null) {
         return null;
       }
     },
-    enabled: !!userId && userId !== BigInt(0) && !!provider,
+    enabled: !!userId && userId !== BigInt(0),
     staleTime: 60000,
     retry: 2,
   });

@@ -46,17 +46,17 @@ function formatToUSD(amount: bigint): string {
  * @returns Query result with level income data
  */
 export function useLevelIncome(userAddress?: string | null) {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'levelIncome', userAddress],
     queryFn: async (): Promise<LevelIncomeData | null> => {
-      if (!userAddress || !provider) {
+      if (!userAddress) {
         return null;
       }
 
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
 
         // Get user ID first
         const userId = await contract.getUserIdByAddress(userAddress);
@@ -114,7 +114,7 @@ export function useLevelIncome(userAddress?: string | null) {
         throw error;
       }
     },
-    enabled: !!userAddress && !!provider,
+    enabled: !!userAddress,
     staleTime: 30000, // 30 seconds
     refetchInterval: 60000, // Refetch every minute
     retry: 2,
@@ -131,17 +131,17 @@ export function useLevelIncome(userAddress?: string | null) {
  * @returns Query result with detailed level income stats
  */
 export function useLevelIncomeStats(userAddress?: string | null) {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'levelIncomeStats', userAddress],
     queryFn: async () => {
-      if (!userAddress || !provider) {
+      if (!userAddress) {
         return null;
       }
 
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
         const stats = await contract.getLevelIncomeStats(userAddress);
 
         // stats returns: [earned, withdrawn, available, totalEarned, totalWithdrawn, totalAvailable]
@@ -189,7 +189,7 @@ export function useLevelIncomeStats(userAddress?: string | null) {
         return null;
       }
     },
-    enabled: !!userAddress && !!provider,
+    enabled: !!userAddress,
     staleTime: 30000,
     refetchInterval: 60000,
     retry: 1,

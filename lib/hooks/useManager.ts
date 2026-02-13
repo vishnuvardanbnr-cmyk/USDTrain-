@@ -6,15 +6,13 @@ import { useWallet } from '../wallet';
  * Hook to get the current manager address
  */
 export function useManager() {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'manager'],
     queryFn: async (): Promise<string | null> => {
-      if (!provider) return null;
-
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
         const manager = await contract.manager();
         return manager;
       } catch (error) {
@@ -22,7 +20,7 @@ export function useManager() {
         return null;
       }
     },
-    enabled: !!provider,
+    enabled: true,
     staleTime: 60000, // 1 minute
     refetchInterval: 120000, // Refetch every 2 minutes
   });
@@ -45,17 +43,16 @@ export function useIsManager() {
  * Hook to check if current user is owner or manager
  */
 export function useIsOwnerOrManager() {
-  const { address } = useWallet();
+  const { address, readProvider } = useWallet();
   const { data: manager } = useManager();
-  const { provider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'isOwnerOrManager', address],
     queryFn: async (): Promise<boolean> => {
-      if (!address || !provider) return false;
+      if (!address) return false;
 
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
         
         // Check if user is owner
         const owner = await contract.owner();
@@ -74,7 +71,7 @@ export function useIsOwnerOrManager() {
         return false;
       }
     },
-    enabled: !!address && !!provider,
+    enabled: !!address,
     staleTime: 60000,
   });
 }

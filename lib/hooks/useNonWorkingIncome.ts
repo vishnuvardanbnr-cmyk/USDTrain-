@@ -16,17 +16,17 @@ export interface NonWorkingIncomeData {
  * Hook to fetch non-working income (monthly rewards) information
  */
 export function useNonWorkingIncome(userAddress?: string | null) {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'nonWorkingIncome', userAddress],
     queryFn: async (): Promise<NonWorkingIncomeData | null> => {
-      if (!userAddress || !provider) {
+      if (!userAddress) {
         return null;
       }
 
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
         
         // Get user info which includes non-working income data
         const userInfo = await contract.getUserInfo(userAddress);
@@ -75,7 +75,7 @@ export function useNonWorkingIncome(userAddress?: string | null) {
         };
       }
     },
-    enabled: !!userAddress && !!provider,
+    enabled: !!userAddress,
     staleTime: 30000, // 30 seconds
     refetchInterval: 60000, // Refetch every minute
   });

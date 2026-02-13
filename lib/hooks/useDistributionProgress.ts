@@ -15,15 +15,13 @@ export interface DistributionProgress {
  * Hook to get global pool distribution progress
  */
 export function useDistributionProgress() {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'distributionProgress'],
     queryFn: async (): Promise<DistributionProgress | null> => {
-      if (!provider) return null;
-
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
 
         // Get distribution progress
         const progress = await contract.getDistributionProgress();
@@ -54,7 +52,7 @@ export function useDistributionProgress() {
         return null;
       }
     },
-    enabled: !!provider,
+    enabled: true,
     staleTime: 5000, // 5 seconds
     refetchInterval: 10000, // Refetch every 10 seconds
   });

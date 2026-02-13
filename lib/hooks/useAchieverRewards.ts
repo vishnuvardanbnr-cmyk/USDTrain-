@@ -26,17 +26,17 @@ export interface AchieverRewardsData {
 }
 
 export function useAchieverRewards(userAddress?: string | null) {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'achieverRewards', userAddress],
     queryFn: async (): Promise<AchieverRewardsData | null> => {
-      if (!userAddress || !provider) {
+      if (!userAddress) {
         return null;
       }
 
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
         
         const progress = await contract.getAchieverProgress(userAddress);
         const currentLevel = Number(progress[0]);
@@ -137,7 +137,7 @@ export function useAchieverRewards(userAddress?: string | null) {
         return null;
       }
     },
-    enabled: !!userAddress && !!provider,
+    enabled: !!userAddress,
     staleTime: 30000,
     refetchInterval: 60000,
   });

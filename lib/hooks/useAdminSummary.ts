@@ -15,17 +15,13 @@ export interface AdminSummaryData {
  * Hook to fetch admin summary statistics
  */
 export function useAdminSummary() {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'adminSummary'],
     queryFn: async (): Promise<AdminSummaryData | null> => {
-      if (!provider) {
-        return null;
-      }
-
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
         
         const summary = await contract.getAdminSummary();
 
@@ -42,7 +38,7 @@ export function useAdminSummary() {
         return null;
       }
     },
-    enabled: !!provider,
+    enabled: true,
     staleTime: 30000, // 30 seconds
     refetchInterval: 60000, // Refetch every minute
   });

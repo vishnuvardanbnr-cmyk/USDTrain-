@@ -7,13 +7,11 @@ import { useWallet } from '../wallet';
  * Hook for listening to USDTRain contract events and updating UI state
  */
 export function useUSDTRainEvents() {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (!provider) return;
-
-    const contract = getReadContract(provider);
+    const contract = getReadContract(readProvider);
 
     // Event handlers
     const handleUserRegistered = (userId: bigint, userAddress: string, sponsorId: bigint) => {
@@ -66,5 +64,5 @@ export function useUSDTRainEvents() {
       contract.off('ProfileUpdated', handleProfileUpdated);
       console.log('USDTRain event listeners removed');
     };
-  }, [provider, queryClient]);
+  }, [readProvider, queryClient]);
 }

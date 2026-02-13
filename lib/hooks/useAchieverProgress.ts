@@ -14,17 +14,17 @@ export interface AchieverProgressData {
  * Hook to fetch achiever progress and requirements
  */
 export function useAchieverProgress(userAddress?: string | null) {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'achieverProgress', userAddress],
     queryFn: async (): Promise<AchieverProgressData | null> => {
-      if (!userAddress || !provider) {
+      if (!userAddress) {
         return null;
       }
 
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
         
         // Get achiever progress
         const progress = await contract.getAchieverProgress(userAddress);
@@ -44,7 +44,7 @@ export function useAchieverProgress(userAddress?: string | null) {
         return null;
       }
     },
-    enabled: !!userAddress && !!provider,
+    enabled: !!userAddress,
     staleTime: 30000, // 30 seconds
     refetchInterval: 60000, // Refetch every minute
   });

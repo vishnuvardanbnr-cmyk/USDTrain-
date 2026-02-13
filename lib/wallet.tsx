@@ -1,14 +1,16 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState, useMemo } from "react";
 import { ethers } from "ethers";
 
-// Type-safe interfaces for Web3 providers using ethers types
-
-// Window interface extension for Web3 - using type assertion to avoid conflicts
+const TARGET_CHAIN_ID = parseInt(process.env.NEXT_PUBLIC_CHAIN_ID || '1136', 10);
+const RPC_URL = process.env.NEXT_PUBLIC_RPC_URL || 'https://rpc.public.ucchain.org/';
+const NETWORK_NAME = process.env.NEXT_PUBLIC_NETWORK || 'UCChain Public';
+const BLOCK_EXPLORER = process.env.NEXT_PUBLIC_BLOCK_EXPLORER_URL || 'https://explorer.ucchain.org';
 
 type WalletState = {
   provider: ethers.BrowserProvider | ethers.JsonRpcProvider | null;
+  readProvider: ethers.JsonRpcProvider;
   signer: ethers.Signer | null;
   address: string | null;
   chainId: number | null;
@@ -20,7 +22,37 @@ type WalletState = {
 
 const WalletContext = createContext<WalletState | undefined>(undefined);
 
+async function switchToTargetChain(): Promise<void> {
+  if (typeof window === 'undefined' || !window.ethereum) return;
+
+  const chainHex = `0x${TARGET_CHAIN_ID.toString(16)}`;
+
+  try {
+    await window.ethereum.request({
+      method: 'wallet_switchEthereumChain',
+      params: [{ chainId: chainHex }],
+    });
+  } catch (error: unknown) {
+    const switchError = error as { code?: number };
+    if (switchError.code === 4902 || switchError.code === -32603) {
+      await window.ethereum.request({
+        method: 'wallet_addEthereumChain',
+        params: [{
+          chainId: chainHex,
+          chainName: NETWORK_NAME,
+          nativeCurrency: { name: 'UC', symbol: 'UC', decimals: 18 },
+          rpcUrls: [RPC_URL],
+          blockExplorerUrls: [BLOCK_EXPLORER],
+        }],
+      });
+    } else {
+      throw error;
+    }
+  }
+}
+
 export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const readProvider = useMemo(() => new ethers.JsonRpcProvider(RPC_URL), []);
   const [provider, setProvider] = useState<ethers.BrowserProvider | ethers.JsonRpcProvider | null>(null);
   const [signer, setSigner] = useState<ethers.Signer | null>(null);
   const [address, setAddress] = useState<string | null>(null);
@@ -30,67 +62,67 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const isInjected = typeof window !== "undefined" && !!window.ethereum;
 
   useEffect(() => {
-    // Initialize read-only RPC provider
-    const rpcUrl = process.env.NEXT_PUBLIC_RPC_URL || 'https://rpc.mainnet.ucchain.org/';
-    const rpcProvider = new ethers.JsonRpcProvider(rpcUrl);
-    setProvider(rpcProvider);
+    setProvider(readProvider);
 
-    // If injected provider is available, set up event listeners
     let accountsChangedHandler: ((accounts: string[]) => void) | undefined;
     let chainChangedHandler: ((chainHex: string) => void) | undefined;
 
     if (isInjected && window.ethereum) {
       const injected = new ethers.BrowserProvider(window.ethereum);
 
-      // Try to populate address if wallet is already connected
       injected.getSigner()
         .then(async s => {
           try {
             const addr = await s.getAddress();
+            const network = await injected.getNetwork();
             setSigner(s);
             setAddress(addr);
+            setChainId(Number(network.chainId));
+            if (Number(network.chainId) === TARGET_CHAIN_ID) {
+              setProvider(injected);
+            }
           } catch (error) {
             console.warn('Error getting signer address:', error);
-            // Continue without setting address if ENS resolution fails
           }
         })
-        .catch(() => {
-          // Not connected yet, that's fine
-        });
+        .catch(() => {});
 
-      // Listen to account & chain changes via EIP-1193
       accountsChangedHandler = async (accounts: string[]) => {
         if (!accounts || accounts.length === 0) {
           setAddress(null);
           setSigner(null);
+          setProvider(readProvider);
         } else {
           setAddress(ethers.getAddress(accounts[0]));
-          setSigner(await injected.getSigner());
+          const newInjected = new ethers.BrowserProvider(window.ethereum!);
+          setSigner(await newInjected.getSigner());
         }
       };
       chainChangedHandler = (chainHex: string) => {
         const id = Number(chainHex);
         setChainId(id);
+        if (id === TARGET_CHAIN_ID && window.ethereum) {
+          setProvider(new ethers.BrowserProvider(window.ethereum));
+        } else {
+          setProvider(readProvider);
+        }
       };
 
       window.ethereum.on?.("accountsChanged", accountsChangedHandler);
       window.ethereum.on?.("chainChanged", chainChangedHandler);
     }
 
-    // Cleanup event listeners on unmount
     return () => {
       if (isInjected && window.ethereum) {
         if (accountsChangedHandler) {
-          // @ts-expect-error: removeListener is present on most injected providers (MetaMask, etc.)
-          (window.ethereum as unknown as { removeListener?: (event: string, handler: (...args: unknown[]) => void) => void }).removeListener?.("accountsChanged", accountsChangedHandler);
+          (window.ethereum as unknown as { removeListener?: (event: string, handler: (...args: unknown[]) => void) => void }).removeListener?.("accountsChanged", accountsChangedHandler as (...args: unknown[]) => void);
         }
         if (chainChangedHandler) {
-          // @ts-expect-error: removeListener is present on most injected providers (MetaMask, etc.)
-          (window.ethereum as unknown as { removeListener?: (event: string, handler: (...args: unknown[]) => void) => void }).removeListener?.("chainChanged", chainChangedHandler);
+          (window.ethereum as unknown as { removeListener?: (event: string, handler: (...args: unknown[]) => void) => void }).removeListener?.("chainChanged", chainChangedHandler as (...args: unknown[]) => void);
         }
       }
     };
-  }, [isInjected]);
+  }, [isInjected, readProvider]);
 
   const connect = async () => {
     if (!isInjected || !window.ethereum) {
@@ -100,33 +132,32 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setIsConnecting(true);
     try {
       const injected = new ethers.BrowserProvider(window.ethereum);
-
-      // Request account access
       await injected.send("eth_requestAccounts", []);
 
-      // Get signer and address (ethers v6 returns Promise<JsonRpcSigner>)
-      const s = await injected.getSigner();
-      const network = await injected.getNetwork();
+      try {
+        await switchToTargetChain();
+      } catch (error) {
+        console.warn('Could not switch network automatically:', error);
+      }
 
-      setProvider(injected);
+      const refreshed = new ethers.BrowserProvider(window.ethereum);
+      const s = await refreshed.getSigner();
+      const network = await refreshed.getNetwork();
+      const currentChainId = Number(network.chainId);
+
       setSigner(s);
-      setChainId(Number(network.chainId));
+      setChainId(currentChainId);
 
-      // Get address with error handling for ENS resolution
+      if (currentChainId === TARGET_CHAIN_ID) {
+        setProvider(refreshed);
+      }
+
       try {
         const addr = await s.getAddress();
         setAddress(addr);
-        console.log(`Connected to ${addr} on chain ${network.chainId}`);
+        console.log(`Connected to ${addr} on chain ${currentChainId}`);
       } catch (error) {
         console.warn('Error getting signer address:', error);
-        console.log(`Connected to wallet on chain ${network.chainId} (address unavailable due to ENS error)`);
-        // Continue without address if ENS resolution fails
-      }
-
-      // Disable ENS resolution for BSC networks to avoid errors
-      if (network.chainId === BigInt(97) || network.chainId === BigInt(56)) {
-        // BSC testnet or mainnet - ENS not supported
-        // This prevents ethers from attempting ENS resolution
       }
     } catch (error) {
       console.error("Failed to connect wallet:", error);
@@ -137,21 +168,17 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const disconnect = () => {
-    // For injected wallets we can't fully disconnect programmatically
-    // Clear local references and reset to read-only provider
     setSigner(null);
     setAddress(null);
     setChainId(null);
     setIsConnecting(false);
-
-    // Reset to read-only RPC provider
-    const rpcUrl = process.env.NEXT_PUBLIC_RPC_URL || 'https://rpc.mainnet.ucchain.org/';
-    setProvider(new ethers.JsonRpcProvider(rpcUrl));
+    setProvider(readProvider);
   };
 
   return (
     <WalletContext.Provider value={{
       provider,
+      readProvider,
       signer,
       address,
       chainId,

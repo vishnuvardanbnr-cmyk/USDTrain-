@@ -8,18 +8,14 @@ import { ContractStats } from '../contracts/USDTRain';
  * Hook to fetch contract statistics from the USDTRain contract
  */
 export function useContractStats() {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
   const { toast } = useToast();
 
   return useQuery({
     queryKey: ['usdtrain', 'contractStats'],
     queryFn: async (): Promise<ContractStats | null> => {
-      if (!provider) {
-        return null;
-      }
-
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
         const result = await contract.getContractStats();
 
         return {
@@ -39,7 +35,7 @@ export function useContractStats() {
           throw error;
       }
     },
-    enabled: !!provider,
+    enabled: true,
     staleTime: 60000, // 1 minute
     refetchInterval: 300000, // Refetch every 5 minutes
   });

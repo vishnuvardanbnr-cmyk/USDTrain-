@@ -56,17 +56,17 @@ function formatToUSD(amount: bigint): string {
  * @returns Query result with referral data
  */
 export function useReferrals(userId?: bigint | null) {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'referrals', userId?.toString()],
     queryFn: async (): Promise<ReferralData | null> => {
-      if (!userId || userId === BigInt(0) || !provider) {
+      if (!userId || userId === BigInt(0)) {
         return null;
       }
 
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
 
         console.log('🔄 Fetching referrals for user:', userId.toString());
         
@@ -255,7 +255,7 @@ export function useReferrals(userId?: bigint | null) {
         };
       }
     },
-    enabled: !!userId && userId !== BigInt(0) && !!provider,
+    enabled: !!userId && userId !== BigInt(0),
     staleTime: 30000, // 30 seconds
     refetchInterval: 60000, // Refetch every minute
     refetchOnMount: true,
@@ -277,17 +277,17 @@ export function useReferralsPaginated(
   page: number = 1,
   pageSize: number = 20
 ) {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'referralsPaginated', userId?.toString(), page, pageSize],
     queryFn: async () => {
-      if (!userId || userId === BigInt(0) || !provider) {
+      if (!userId || userId === BigInt(0)) {
         return null;
       }
 
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
 
         // Fetch all referral IDs
         const allReferralIds = await contract.getUserReferrals(userId);
@@ -353,7 +353,7 @@ export function useReferralsPaginated(
         throw error;
       }
     },
-    enabled: !!userId && userId !== BigInt(0) && !!provider,
+    enabled: !!userId && userId !== BigInt(0),
     staleTime: 60000,
     retry: 2,
   });
@@ -366,17 +366,17 @@ export function useReferralsPaginated(
  * @param userId - The user's ID
  */
 export function useReferralCount(userId?: bigint | null) {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'referralCount', userId?.toString()],
     queryFn: async () => {
-      if (!userId || userId === BigInt(0) || !provider) {
+      if (!userId || userId === BigInt(0)) {
         return 0;
       }
 
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
         const referralIds = await contract.getUserReferrals(userId);
         return referralIds.length;
       } catch (error) {
@@ -384,7 +384,7 @@ export function useReferralCount(userId?: bigint | null) {
         return 0;
       }
     },
-    enabled: !!userId && userId !== BigInt(0) && !!provider,
+    enabled: !!userId && userId !== BigInt(0),
     staleTime: 30000,
     retry: 2,
   });

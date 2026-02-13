@@ -17,17 +17,13 @@ export interface LeaderboardEntry {
  * Hook to fetch leaderboard data
  */
 export function useLeaderboard(limit: number = 50) {
-  const { provider } = useWallet();
+  const { readProvider } = useWallet();
 
   return useQuery({
     queryKey: ['usdtrain', 'leaderboard', limit],
     queryFn: async (): Promise<LeaderboardEntry[]> => {
-      if (!provider) {
-        return [];
-      }
-
       try {
-        const contract = getReadContract(provider);
+        const contract = getReadContract(readProvider);
         
         // Use the optimized getTopEarners function from the contract
         // This returns addresses, userIds, and earnings already sorted by earnings
@@ -81,7 +77,7 @@ export function useLeaderboard(limit: number = 50) {
         return [];
       }
     },
-    enabled: !!provider,
+    enabled: true,
     staleTime: 60000, // 1 minute
     refetchInterval: 120000, // Refetch every 2 minutes
   });
