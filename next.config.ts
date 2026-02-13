@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
     domains: ["storage.googleapis.com"],
   },
   trailingSlash: true,
-  allowedDevOrigins: ['*'],
+  allowedDevOrigins: ['*.replit.dev', '*.sisko.replit.dev', '127.0.0.1'],
 };
 
 export default nextConfig;
